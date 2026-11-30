@@ -1,3 +1,7 @@
+#ifndef __Stack_H__
+#define __Stack_H__
+
+
 #include <iostream>
 #include <cstddef>
 
@@ -55,7 +59,7 @@ public:
 		return st[top_ind];
 	}
 
-	const Stack<T>& operator = (const <T>& s)
+	const Stack<T>& operator = (const Stack<T>& s)
 	{
 		if (this == &s)
 			return *this;
@@ -107,3 +111,4 @@ public:
 		return !(*this == s);
 	}
 };
+#endif
