@@ -1,5 +1,5 @@
-#ifndef __Stack_H__
-#define __Stack_H__
+#ifndef Stack_H
+#define Stack_H
 
 
 #include <iostream>
