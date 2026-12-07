@@ -55,7 +55,7 @@ TEST(Stack, can_push_element)
 TEST(Stack, cant_push_element_when_stack_is_full)
 {
 	Stack<int> s(4);
-	for (int i = 0; i < 3; i++) s.push(i);
+	for (int i = 0; i < 4; i++) s.push(i);
 	ASSERT_ANY_THROW(s.push(5));
 }
 

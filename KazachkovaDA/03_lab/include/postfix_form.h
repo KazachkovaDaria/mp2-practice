@@ -20,8 +20,8 @@ class ArithmeticExpression {
 
 public:
 	ArithmeticExpression(const std::string&);
-	const std::string& GetPostfixForm() const;
 	const std::vector<char>& GetUniqueOperands();
+	const std::string& GetPostfixForm();
 	double Compute(const std::vector<std::pair<char, double>>&) const;
 
 };

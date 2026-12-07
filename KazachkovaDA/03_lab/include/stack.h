@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <cstddef>
+using ssize_t = std::ptrdiff_t;
 
 const int MAX_STACK_SIZE = 1000000;
 
@@ -14,15 +15,15 @@ class Stack {
 public:
 	Stack(ssize_t sz){
 		if (sz <= 0)
-			std::exception("Size must be greater than zero");
+			throw std::exception("Size must be greater than zero");
 		if (sz > MAX_STACK_SIZE)
-			std::exception("Size cannot be greater than MAX_STACK_SIZE");
+			throw std::exception("Size cannot be greater than MAX_STACK_SIZE");
 		size = sz;
 		top_ind = -1;
-		st = new T[s];
+		st = new T[sz];
 	}
 
-	Stack(const Stack <T>&_st):size(_st.size), top_ind(_st.top_int){
+	Stack(const Stack <T>&_st):size(_st.size), top_ind(_st.top_ind){
 		st = new T[size];
 		for (ssize_t i = 0; i < size; i++)
 			st[i] = _st.st[i];
@@ -41,14 +42,14 @@ public:
 
 	void push(const T& x)
 	{
-		if (Is_Full)
+		if (Is_Full())
 			throw std::exception("Stack overflow");
 		st[++top_ind] = x;
 	}
 
 	void pop()
 	{
-		if (Is_Empty)
+		if (Is_Empty())
 			throw std::exception("Stack is empty");
 		top_ind--;
 	}
