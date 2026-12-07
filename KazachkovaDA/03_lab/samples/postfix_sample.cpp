@@ -15,7 +15,6 @@ int main()
 
         ArithmeticExpression ae(expression);
 
-        cout << "Infix form: " << expression << endl;
         cout << "Postfix form: " << ae.GetPostfixForm() << endl;
 
         vector<char> operands = ae.GetUniqueOperands();

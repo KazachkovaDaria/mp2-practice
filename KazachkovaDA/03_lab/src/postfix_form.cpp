@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "stack.h"
-
+//убрать ВСЁЁЁ связанное с унарным минусом
 bool ArithmeticExpression::IsOperation(char c) const {
 	return c == '+' || c == '-' || c == '*' || c == '/';
 }
@@ -17,10 +17,7 @@ int ArithmeticExpression::GetPriority(char c) const {
 
     if (c == '*' || c == '/')
         return 2;
-
-    if (c == '~')
-        return 3;
-
+    //добавить приоритет левой скобки
     return 0;
 }
 
@@ -30,9 +27,6 @@ bool ArithmeticExpression::IsValidExp(const std::string& s) const {
 
     for (char c : s)
     {
-        if (c == ' ')
-            continue;
-
         if (IsOperand(c)) {
             if (!expect_operand)
                 return false;
@@ -46,7 +40,8 @@ bool ArithmeticExpression::IsValidExp(const std::string& s) const {
             open_brackets++;
         }
 
-        else if (c == ')') {
+        else if (c == ')') 
+        {
             if (expect_operand || open_brackets == 0)
                 return false;
             open_brackets--;
@@ -82,7 +77,7 @@ double ArithmeticExpression::Execute(double left, double right, char operation) 
 
     case '/':
         if (right == 0)
-            throw std::runtime_error("Division by zero");
+            throw std::exception("Division by zero");
 
         return left / right;
 
@@ -99,9 +94,6 @@ ArithmeticExpression::ArithmeticExpression(const std::string& s) : expression(s)
 
 const std::vector<char>& ArithmeticExpression::GetUniqueOperands()
 {
-    if (!operands.empty())
-        return operands;
-
     for (char c : expression)
     {
         if (IsOperand(c))
@@ -130,7 +122,7 @@ const std::string& ArithmeticExpression::GetPostfixForm()
     if (!postfix_form.empty())
         return postfix_form;
 
-    Stack<char> output(expression.size());
+    Stack<char> output(2*expression.size());
     Stack<char> operations(expression.size());
 
     bool expect_operand = true;
@@ -154,8 +146,7 @@ const std::string& ArithmeticExpression::GetPostfixForm()
 
         else if (c == ')')
         {
-            while (!operations.Is_Empty() &&
-                operations.top() != '(')
+            while (!operations.Is_Empty() && operations.top() != '(')
             {
                 output.push(operations.top());
                 operations.pop();
@@ -164,17 +155,9 @@ const std::string& ArithmeticExpression::GetPostfixForm()
             operations.pop();
             expect_operand = false;
         }
-
-        else if (c == '-' && expect_operand)
-        {
-            operations.push('~');
-        }
-
         else if (IsOperation(c))
         {
-            while (!operations.Is_Empty() &&
-                operations.top() != '(' &&
-                GetPriority(operations.top()) >= GetPriority(c))
+            while (!operations.Is_Empty() && operations.top() != '(' && GetPriority(operations.top()) >= GetPriority(c))//исправить условие с учётом приоритета
             {
                 output.push(operations.top());
                 operations.pop();
@@ -193,7 +176,10 @@ const std::string& ArithmeticExpression::GetPostfixForm()
 
     while (!output.Is_Empty())
     {
-        postfix_form = output.top() + postfix_form;
+        char c = output.top();
+        if (c == '~')
+            c = '-';
+        postfix_form = c + postfix_form;
         output.pop();
     }
 
@@ -222,14 +208,6 @@ double ArithmeticExpression::Compute(const std::vector<std::pair<char, double>>&
 
             if (!found)
                 throw std::exception("Missing operand value");
-        }
-
-        else if (c == '~')
-        {
-            double x = res.top();
-            res.pop();
-
-            res.push(-x);
         }
 
         else if (IsOperation(c))
