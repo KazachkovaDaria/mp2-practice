@@ -12,10 +12,19 @@ TEST(ArithmeticExpression, can_get_postfix_complex_expression) {
     EXPECT_NO_THROW(ArithmeticExpression("(a+b)*c-d/e"));
 }
 
-TEST(ArithmeticExpression, cant_use_incorrect_brackets) {
-    EXPECT_ANY_THROW(ArithmeticExpression("((a+b)"));//разбить на разные тесты
+TEST(ArithmeticExpression, throws_when_not_enough_closing_brackets) {
+    EXPECT_ANY_THROW(ArithmeticExpression("((a+b)"));
+}
+
+TEST(ArithmeticExpression, throws_when_not_enough_opening_brackets) {
     EXPECT_ANY_THROW(ArithmeticExpression("(a+b))"));
+}
+
+TEST(ArithmeticExpression, throws_when_brackets_dont_close) {
     EXPECT_ANY_THROW(ArithmeticExpression(")a+b("));
+}
+
+TEST(ArithmeticExpression, throws_when_extra_bracket) {
     EXPECT_ANY_THROW(ArithmeticExpression("(a+(b)"));
 }
 

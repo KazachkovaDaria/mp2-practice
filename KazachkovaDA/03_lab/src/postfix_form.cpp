@@ -2,9 +2,9 @@
 #include <iostream>
 #include <vector>
 #include "stack.h"
-//убрать ВСЁЁЁ связанное с унарным минусом
+
 bool ArithmeticExpression::IsOperation(char c) const {
-	return c == '+' || c == '-' || c == '*' || c == '/';
+	return c == '+' || c == '-' || c == '*' || c == '/' || c == '(' || c == ')';
 }
 
 bool ArithmeticExpression::IsOperand(char c) const {
@@ -12,12 +12,15 @@ bool ArithmeticExpression::IsOperand(char c) const {
 }
 
 int ArithmeticExpression::GetPriority(char c) const {
-    if (c == '+' || c == '-')
+    if (c == '(')
         return 1;
 
-    if (c == '*' || c == '/')
+    if (c == '+' || c == '-')
         return 2;
-    //добавить приоритет левой скобки
+
+    if (c == '*' || c == '/')
+        return 3;
+
     return 0;
 }
 
@@ -40,21 +43,17 @@ bool ArithmeticExpression::IsValidExp(const std::string& s) const {
             open_brackets++;
         }
 
-        else if (c == ')') 
+        else if (c == ')')
         {
             if (expect_operand || open_brackets == 0)
                 return false;
             open_brackets--;
         }
-        else if (IsOperation(c))
+        else if (IsOperation(c)) 
         {
             if (expect_operand)
-            {
-                if (c != '-')
-                    return false;
-            }
-            else
-                expect_operand = true;
+                return false;
+            expect_operand = true;
         }
         else
             return false;
@@ -105,7 +104,6 @@ const std::vector<char>& ArithmeticExpression::GetUniqueOperands()
                 if (v == c)
                 {
                     found = true;
-                    break;
                 }
             }
 
@@ -122,7 +120,7 @@ const std::string& ArithmeticExpression::GetPostfixForm()
     if (!postfix_form.empty())
         return postfix_form;
 
-    Stack<char> output(2*expression.size());
+    Stack<char> output(expression.size());
     Stack<char> operations(expression.size());
 
     bool expect_operand = true;
@@ -157,7 +155,7 @@ const std::string& ArithmeticExpression::GetPostfixForm()
         }
         else if (IsOperation(c))
         {
-            while (!operations.Is_Empty() && operations.top() != '(' && GetPriority(operations.top()) >= GetPriority(c))//исправить условие с учётом приоритета
+            while (!operations.Is_Empty() && GetPriority(operations.top()) >= GetPriority(c))
             {
                 output.push(operations.top());
                 operations.pop();
@@ -176,10 +174,7 @@ const std::string& ArithmeticExpression::GetPostfixForm()
 
     while (!output.Is_Empty())
     {
-        char c = output.top();
-        if (c == '~')
-            c = '-';
-        postfix_form = c + postfix_form;
+        postfix_form = output.top() + postfix_form;
         output.pop();
     }
 
