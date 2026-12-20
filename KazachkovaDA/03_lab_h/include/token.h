@@ -11,11 +11,16 @@ class Token {
 	TokenType type;
 protected:
 	explicit Token(TokenType t): type(t){}
-	Token(const Token&);
-	Token& operator=(const Token&);
+	Token(const Token& t) : type(t.type) {};
+	Token& operator=(const Token& t) {
+		type = t.type;
+		return *this;
+	}
 public:
-	virtual ~Token();
-	TokenType GetType() const;
+	virtual ~Token() {};
+	TokenType GetType() const {
+		return type;
+	}
 	virtual std::string ToString() const = 0;
 	virtual Token* Clone() const = 0;
 };
@@ -23,16 +28,37 @@ public:
 class Operand : public Token {
 private:
 	std::string name;
-	static bool IsLetter(char c);
+	static bool IsLetter(char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+	};
 public:
-	explicit Operand(const std::string& s);
+	explicit Operand(const std::string& s) : Token(TokenType::Operand), name(s) {
+		if (name.empty() || (!IsLetter(name[0]) && name[0] != '_'))
+			throw std::exception("Invalid variable name");
+		for (char c : name) {
+			if (!IsLetter(c) && c != '_' && !(c >= '0' && c <= '9'))
+				throw std::exception("Invalid variable name");
+		}
+	}
 
-	const std::string& GetName() const;
-	bool operator==(const Operand& other) const;
-	bool operator!=(const Operand& other) const;
+	const std::string& GetName() const {
+		return name;
+	}
+	
+	bool operator==(const Operand& op) const {
+		return name == op.name;
+	}
+	bool operator!=(const Operand& op) const {
+		return !(*this == op);
+	}
 
-	std::string ToString() const override;
-	Token* Clone() const override;
+	std::string ToString() const override {
+		return name;
+	}
+
+	Token* Clone() const override {
+		return new Operand(*this);
+	}
 };
 
 class Operator : public Token {
