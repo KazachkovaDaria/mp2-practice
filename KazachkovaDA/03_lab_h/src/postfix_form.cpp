@@ -61,30 +61,6 @@ bool ArithmeticExpression::IsValidExp(const std::string& s) const {
     return (open_brackets == 0) && !expect_operand;
 }
 
-double ArithmeticExpression::Execute(double left, double right, char operation) const
-{
-    switch (operation)
-    {
-    case '+':
-        return left + right;
-
-    case '-':
-        return left - right;
-
-    case '*':
-        return left * right;
-
-    case '/':
-        if (right == 0)
-            throw std::exception("Division by zero");
-
-        return left / right;
-
-    default:
-        throw std::invalid_argument("Unknown operation");
-    }
-}
-
 ArithmeticExpression::ArithmeticExpression(const std::string& s) : expression(s) {
     if (!(IsValidExp(expression)))
         throw std::exception("Invalid expression");

@@ -67,15 +67,55 @@ private:
 	int priority;
 
 public:
-	explicit Operator(char c);
+	explicit Operator(char c) : Token(TokenType::Operator), op(c) {
+		if (op == '(' || op == ')')
+			priority = 1;
+		else if (op == '+' || op == '-')
+			priority = 2;
+		else if (op == '*' || op == '/')
+			priority = 3;
+		else
+			throw std::exception("Unknown operator");
+	}
 
-	char GetOp() const;
-	int GetPriority() const;
+	char GetOp() const {
+		return op;
+	}
 
-	double Execute(double a, double b) const;
+	int GetPriority() const {
+		return priority;
+	}
 
-	std::string ToString() const override;
-	Token* Clone() const override;
+	double Execute(double left, double right) const{
+		switch (op)
+		{
+		case '+':
+			return left + right;
+
+		case '-':
+			return left - right;
+
+		case '*':
+			return left * right;
+
+		case '/':
+			if (right == 0)
+				throw std::exception("Division by zero");
+
+			return left / right;
+
+		default:
+			throw std::exception("Unknown operation");
+		}
+	}
+
+	std::string ToString() const override {
+		return std::string(1, op);
+	}
+
+	Token* Clone() const override {
+		return new Operator(*this);
+	}
 };
 
 class Constant : public Token {
@@ -84,11 +124,37 @@ private:
 	double value;
 
 public:
-	explicit Constant(const std::string& s);
+	explicit Constant(const std::string& s) : Token(TokenType::Constant), number(s), value(0.0){
+		std::size_t start;
 
-	double GetValue() const;
-	std::string ToString() const override;
-	Token* Clone() const override;
+		if (!s.empty() && s[0] == '-')
+			start = 1;
+		else
+			start = 0;
+		if (start == s.size() || s[start] == '.' || s.back() == '.')
+			throw std::exception("Invalid constant");
+		bool hasPoint = false;
+		for (std::size_t i = start; i < s.size(); ++i) {
+			if (s[i] == '.' && !hasPoint)
+				hasPoint = true;
+			else if (s[i] < '0' || s[i] > '9')
+				throw std::exception("Invalid constant");
+
+		}
+		value = std::stod(s);
+	}
+
+	double GetValue() const {
+		return value;
+	}
+
+	std::string ToString() const override {
+		return number;
+	}
+
+	Token* Clone() const override {
+		return new Constant(*this);
+	}
 };
 
 #endif

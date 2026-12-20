@@ -5,24 +5,28 @@
 #include <string>
 #include <vector>
 #include "stack.h"
+#include <token.h>
 
 
 class ArithmeticExpression {
 	std::string expression;
-	std::string postfix_form;
-	std::vector<char>operands;
+	std::vector<Token*> postfix_form;
+	std::vector<Token*> tokens;
 
+	void Parse();
 	bool IsOperation(char) const;
 	bool IsOperand(char) const;
 	int GetPriority(char) const;
 	bool IsValidExp(const std::string&) const;
-	double Execute(double, double, char) const;
 
 public:
-	ArithmeticExpression(const std::string&);
+	explicit ArithmeticExpression(const std::string&);
+	ArithmeticExpression(const ArithmeticExpression&);
+	~ArithmeticExpression();
+
 	const std::vector<char>& GetUniqueOperands();
-	const std::string& GetPostfixForm();
-	double Compute(const std::vector<std::pair<char, double>>&) const;
+	const std::string& GetPostfix();
+	double Compute(const std::vector<std::pair<Operand, double>>&) const;
 
 };
 
