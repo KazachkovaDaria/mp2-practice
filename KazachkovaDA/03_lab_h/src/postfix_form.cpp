@@ -3,55 +3,77 @@
 #include <vector>
 #include "stack.h"
 
+static bool IsDigit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+static bool IsSpace(char c) {
+    unsigned char symbol = static_cast<unsigned char>(c);
+    return std::isspace(symbol) != 0;
+}
+
 void ArithmeticExpression::Parse() {
     std::size_t n = expression.size();
     std::size_t i = 0;
     bool expect_operand = true;
+    tokens.reserve(n);
 
     while (i < n) {
         char c = expression[i];
-        if (std::isspace(static_cast<unsigned char>(c))) {
+
+        if (IsSpace(c)) {
             i++;
             continue;
         }
+
         if (IsOperand(c)) {
-            int start = i;
-            while (i < n && (IsOperand(expression[i]) || (expression[i] >= '0' && expression[i] <= '9')))
+            std::size_t start = i;
+            while (i < n && (IsOperand(expression[i]) || IsDigit(expression[i])))
                 i++;
+
             std::string name = expression.substr(start, i - start);
             Operand* variable = new Operand(name);
             tokens.push_back(variable);
+
             if (std::find(operands.begin(), operands.end(), *variable) == operands.end())
                 operands.push_back(*variable);
+
             expect_operand = false;
         }
-        else if ((c >= '0' && c <= '9') || c == '.' || (c == '-' && expect_operand)) {
+        else if (IsDigit(c) || c == '.' || (c == '-' && expect_operand)) {
             std::string number;
+
             if (c == '-') {
-                number = "-";
                 i++;
-                while (i < n && std::isspace(static_cast<unsigned char>(expression[i])))
+                while (i < n && IsSpace(expression[i]))
                     i++;
+
+                if (i == n)
+                    throw std::invalid_argument("Missing operand after minus");
+
+                if (!IsDigit(expression[i])) {
+                    tokens.push_back(new Operator('-', true));
+                    continue;
+                }
+                number = "-";
             }
-            while (i < n && ((expression[i] >= '0' && expression[i] <= '9') ||
-                expression[i] == '.')) {
+
+            while (i < n && (IsDigit(expression[i]) || expression[i] == '.')) {
                 number += expression[i];
                 i++;
             }
+
             tokens.push_back(new Constant(number));
             expect_operand = false;
         }
         else if (IsOperation(c)) {
-            Operator* operation = new Operator(c);
-            tokens.push_back(operation);
-            if (c != ')')
-                expect_operand = true;
-            else
-                expect_operand = false;
+            tokens.push_back(new Operator(c));
+            expect_operand = (c != ')');
             i++;
         }
-        else
-            throw std::exception("Unknown symbol");
+        else {
+            throw std::invalid_argument("Unknown symbol");
+        }
     }
 }
 
@@ -61,19 +83,6 @@ bool ArithmeticExpression::IsOperation(char c) const {
 
 bool ArithmeticExpression::IsOperand(char c) const {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c == '_');
-}
-
-int ArithmeticExpression::GetPriority(char c) const {
-    if (c == '(')
-        return 1;
-
-    if (c == '+' || c == '-')
-        return 2;
-
-    if (c == '*' || c == '/')
-        return 3;
-
-    return 0;
 }
 
 bool ArithmeticExpression::IsValidExp() const {
@@ -98,11 +107,16 @@ bool ArithmeticExpression::IsValidExp() const {
                 return false;
             open_brackets--;
         }
+        else if (op->IsUnary()) {
+            if (!expect_operand)
+                return false;
+        }
         else {
             if (expect_operand)
                 return false;
             expect_operand = true;
         }
+
     }
     return (open_brackets == 0) && !expect_operand;
 }
@@ -115,7 +129,7 @@ void ArithmeticExpression::ToPostfix() {
         Operator* op = dynamic_cast<Operator*>(token);
         if (op == nullptr)
             output.push(token);
-        else if (op->GetOp() == '(')
+        else if (op->GetOp() == '(' || op->IsUnary())
             operations.push(op);
         else {
             while (!operations.Is_Empty() && operations.top()->GetOp() != '(' &&
@@ -152,7 +166,7 @@ const std::vector<Operand>& ArithmeticExpression::GetUniqueOperands(){
     return operands;
 }
 
-std::string& ArithmeticExpression::GetPostfix() const
+std::string ArithmeticExpression::GetPostfix() const
 {
     std::string result;
     for (const Token* token : postfix_form) {
@@ -213,10 +227,15 @@ double ArithmeticExpression::Compute(const std::vector<std::pair<Operand, double
             double right = res.top();
             res.pop();
 
+            if (op->IsUnary()) {
+                res.push(op->Execute(right));
+                continue;
+            }
+
             double left = res.top();
             res.pop();
 
-            res.push(op->Execute(left, right));
+            res.push(op->Execute(left, right));;
         }
     }
     return res.top();

@@ -17,7 +17,6 @@ class ArithmeticExpression {
 	void Parse();
 	bool IsOperation(char) const;
 	bool IsOperand(char) const;
-	int GetPriority(char) const;
 	bool IsValidExp() const;
 	void ToPostfix();
 
@@ -27,7 +26,7 @@ public:
 	~ArithmeticExpression() { for (Token* token : tokens) delete token; };
 
 	const std::vector<Operand>& GetUniqueOperands();
-	std::string& GetPostfix() const;
+	std::string GetPostfix() const;
 	double Compute(const std::vector<std::pair<Operand, double>>&) const;
 
 };

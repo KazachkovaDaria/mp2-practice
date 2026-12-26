@@ -14,19 +14,20 @@ int main()
 
     ArithmeticExpression ae(expression);
 
-    cout << "Postfix form: " << ae.GetPostfixForm() << endl;
+    cout << "Postfix form: " << ae.GetPostfix() << endl;
 
-    vector<char> operands = ae.GetUniqueOperands();
-    vector<pair<char, double>> values;
+    vector<Operand> operands = ae.GetUniqueOperands();
+    vector<pair<Operand, double>> values;
 
-    for (int i = 0; i < operands.size(); i++) {
+    for (const Operand& operand : operands)
+    {
         double value;
 
-        cout << "Enter value of " << operands[i] << ": ";
+        cout << operand.GetName() << " = ";
         cin >> value;
 
-        values.push_back({ operands[i], value });
-     }
+        values.push_back({ operand, value });
+    }
 
      double result = ae.Compute(values);
 

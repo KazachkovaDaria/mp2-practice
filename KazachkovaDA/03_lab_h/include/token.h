@@ -65,10 +65,17 @@ class Operator : public Token {
 private:
 	char op;
 	int priority;
+	bool unary;
 
 public:
-	explicit Operator(char c) : Token(TokenType::Operator), op(c) {
-		if (op == '(' || op == ')')
+	explicit Operator(char c, bool is_unary = false) : Token(TokenType::Operator), op(c), unary(is_unary) {
+		if (unary) {
+			if (op != '-')
+				throw std::exception("Unknown unary operator");
+
+			priority = 4;
+		}
+		else if (op == '(' || op == ')')
 			priority = 1;
 		else if (op == '+' || op == '-')
 			priority = 2;
@@ -86,7 +93,16 @@ public:
 		return priority;
 	}
 
+	double Execute(double value) const {
+		if (!unary)
+			throw std::exception("Expected a unary operator");
+
+		return -value;
+	}
+
 	double Execute(double left, double right) const{
+		if (unary)
+			throw std::exception("Unary minus takes one operand");
 		switch (op)
 		{
 		case '+':
@@ -110,12 +126,19 @@ public:
 	}
 
 	std::string ToString() const override {
+		if (unary)
+			return "u-";
 		return std::string(1, op);
 	}
 
 	Token* Clone() const override {
 		return new Operator(*this);
 	}
+
+	bool IsUnary() const {
+		return unary;
+	}
+
 };
 
 class Constant : public Token {
