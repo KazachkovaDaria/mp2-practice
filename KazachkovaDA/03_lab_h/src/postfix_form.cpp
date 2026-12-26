@@ -3,12 +3,64 @@
 #include <vector>
 #include "stack.h"
 
+void ArithmeticExpression::Parse() {
+    std::size_t n = expression.size();
+    std::size_t i = 0;
+    bool expect_operand = true;
+
+    while (i < n) {
+        char c = expression[i];
+        if (std::isspace(static_cast<unsigned char>(c))) {
+            i++;
+            continue;
+        }
+        if (IsOperand(c)) {
+            int start = i;
+            while (i < n && (IsOperand(expression[i]) || (expression[i] >= '0' && expression[i] <= '9')))
+                i++;
+            std::string name = expression.substr(start, i - start);
+            Operand* variable = new Operand(name);
+            tokens.push_back(variable);
+            if (std::find(operands.begin(), operands.end(), *variable) == operands.end())
+                operands.push_back(*variable);
+            expect_operand = false;
+        }
+        else if ((c >= '0' && c <= '9') || c == '.' || (c == '-' && expect_operand)) {
+            std::string number;
+            if (c == '-') {
+                number = "-";
+                i++;
+                while (i < n && std::isspace(static_cast<unsigned char>(expression[i])))
+                    i++;
+            }
+            while (i < n && ((expression[i] >= '0' && expression[i] <= '9') ||
+                expression[i] == '.')) {
+                number += expression[i];
+                i++;
+            }
+            tokens.push_back(new Constant(number));
+            expect_operand = false;
+        }
+        else if (IsOperation(c)) {
+            Operator* operation = new Operator(c);
+            tokens.push_back(operation);
+            if (c != ')')
+                expect_operand = true;
+            else
+                expect_operand = false;
+            i++;
+        }
+        else
+            throw std::exception("Unknown symbol");
+    }
+}
+
 bool ArithmeticExpression::IsOperation(char c) const {
 	return c == '+' || c == '-' || c == '*' || c == '/' || c == '(' || c == ')';
 }
 
 bool ArithmeticExpression::IsOperand(char c) const {
-	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c == '_');
 }
 
 int ArithmeticExpression::GetPriority(char c) const {
@@ -24,180 +76,148 @@ int ArithmeticExpression::GetPriority(char c) const {
     return 0;
 }
 
-bool ArithmeticExpression::IsValidExp(const std::string& s) const {
+bool ArithmeticExpression::IsValidExp() const {
     int open_brackets = 0;
     bool expect_operand = true;
 
-    for (char c : s)
-    {
-        if (IsOperand(c)) {
+    for (std::size_t i = 0; i < tokens.size(); i++) {
+        const Token* token = tokens[i];
+        const Operator* op = dynamic_cast<const Operator*>(token);
+        if (op == nullptr) {
             if (!expect_operand)
                 return false;
             expect_operand = false;
         }
-
-        else if (c == '(')
-        {
+        else if (op->GetOp() == '(') {
             if (!expect_operand)
                 return false;
             open_brackets++;
         }
-
-        else if (c == ')')
-        {
+        else if (op->GetOp() == ')') {
             if (expect_operand || open_brackets == 0)
                 return false;
             open_brackets--;
         }
-        else if (IsOperation(c)) 
-        {
+        else {
             if (expect_operand)
                 return false;
             expect_operand = true;
         }
-        else
-            return false;
     }
     return (open_brackets == 0) && !expect_operand;
 }
 
-ArithmeticExpression::ArithmeticExpression(const std::string& s) : expression(s) {
-    if (!(IsValidExp(expression)))
-        throw std::exception("Invalid expression");
-    GetPostfixForm();
-}
+void ArithmeticExpression::ToPostfix() {
+    Stack<Token*> output(tokens.size());
+    Stack<Operator*> operations(tokens.size());
 
-const std::vector<char>& ArithmeticExpression::GetUniqueOperands()
-{
-    for (char c : expression)
-    {
-        if (IsOperand(c))
-        {
-            bool found = false;
-
-            for (char v : operands)
-            {
-                if (v == c)
-                {
-                    found = true;
-                }
-            }
-
-            if (!found)
-                operands.push_back(c);
-        }
-    }
-
-    return operands;
-}
-
-const std::string& ArithmeticExpression::GetPostfixForm()
-{
-    if (!postfix_form.empty())
-        return postfix_form;
-
-    Stack<char> output(expression.size());
-    Stack<char> operations(expression.size());
-
-    bool expect_operand = true;
-
-    for (char c : expression)
-    {
-        if (c == ' ')
-            continue;
-
-        if (IsOperand(c))
-        {
-            output.push(c);
-            expect_operand = false;
-        }
-
-        else if (c == '(')
-        {
-            operations.push(c);
-            expect_operand = true;
-        }
-
-        else if (c == ')')
-        {
-            while (!operations.Is_Empty() && operations.top() != '(')
-            {
+    for (Token* token : tokens) {
+        Operator* op = dynamic_cast<Operator*>(token);
+        if (op == nullptr)
+            output.push(token);
+        else if (op->GetOp() == '(')
+            operations.push(op);
+        else {
+            while (!operations.Is_Empty() && operations.top()->GetOp() != '(' &&
+                (op->GetOp() == ')' || operations.top()->GetPriority() >= op->GetPriority())) {
                 output.push(operations.top());
                 operations.pop();
             }
-
-            operations.pop();
-            expect_operand = false;
-        }
-        else if (IsOperation(c))
-        {
-            while (!operations.Is_Empty() && GetPriority(operations.top()) >= GetPriority(c))
-            {
-                output.push(operations.top());
-                operations.pop();
-            }
-
-            operations.push(c);
-            expect_operand = true;
+            if (op->GetOp() == ')')
+                operations.pop(); 
+            else
+                operations.push(op);
         }
     }
 
-    while (!operations.Is_Empty())
-    {
+    while (!operations.Is_Empty()) {
         output.push(operations.top());
         operations.pop();
     }
-
-    while (!output.Is_Empty())
-    {
-        postfix_form = output.top() + postfix_form;
+    while (!output.Is_Empty()) {
+        postfix_form.push_back(output.top());
         output.pop();
     }
-
-    return postfix_form;
+    std::reverse(postfix_form.begin(), postfix_form.end());
 }
 
-double ArithmeticExpression::Compute(const std::vector<std::pair<char, double>>& values) const
+ArithmeticExpression::ArithmeticExpression(const std::string& s) : expression(s) {
+    Parse();
+    if (!IsValidExp())
+        throw std::invalid_argument("Invalid expression");
+    ToPostfix();
+}
+
+const std::vector<Operand>& ArithmeticExpression::GetUniqueOperands(){
+    return operands;
+}
+
+std::string& ArithmeticExpression::GetPostfix() const
+{
+    std::string result;
+    for (const Token* token : postfix_form) {
+        if (!result.empty())
+            result += ' ';
+        result += token->ToString();
+    }
+    return result;
+}
+
+ArithmeticExpression::ArithmeticExpression(const ArithmeticExpression& other):
+    expression(other.expression), operands(other.operands)
+{
+    try {
+        tokens.reserve(other.tokens.size());
+
+        for (const Token* token : other.tokens) {
+            Token* copy = token->Clone();
+            tokens.push_back(copy);
+        }
+
+        ToPostfix();
+    }
+    catch (...) {
+        for (Token* token : tokens)
+            delete token;
+
+        throw;
+    }
+}
+
+double ArithmeticExpression::Compute(const std::vector<std::pair<Operand, double>>& values) const
 {
     Stack<double> res(postfix_form.size());
 
-    for (char c : postfix_form)
-    {
-        if (IsOperand(c))
-        {
+    for (const Token* token : postfix_form) {
+        if (const Constant* number = dynamic_cast<const Constant*>(token)) {
+            res.push(number->GetValue());
+        }
+        else if (const Operand* var = dynamic_cast<const Operand*>(token)) {
             bool found = false;
-
-            for (const std::pair<char, double>& v : values)
-            {
-                if (v.first == c)
-                {
+            for (const std::pair<Operand, double>& v : values) {
+                if (v.first == *var) {
                     res.push(v.second);
                     found = true;
                     break;
                 }
             }
-
             if (!found)
-                throw std::exception("Missing operand value");
+                throw std::invalid_argument("Missing operand value: " + var->GetName());
         }
+        else {
+            const Operator* op = dynamic_cast<const Operator*>(token);
 
-        else if (IsOperation(c))
-        {
+            if (op == nullptr)
+                throw std::invalid_argument("Invalid token");
+
             double right = res.top();
             res.pop();
 
             double left = res.top();
             res.pop();
 
-            res.push(Execute(left, right, c));
+            res.push(op->Execute(left, right));
         }
     }
-
-    double result = res.top();
-    res.pop();
-
-    if (!res.Is_Empty())
-        throw std::exception("Incorrect postfix expression");
-
-    return result;
+    return res.top();
 }

@@ -62,17 +62,17 @@ TEST(ArithmeticExpression, cant_use_operator_before_closing_bracket) {
 
 TEST(ArithmeticExpression, correct_postfix_on_simple_expression) {
     ArithmeticExpression ae("a+b");
-    EXPECT_EQ(ae.GetPostfixForm(), "ab+");
+    EXPECT_EQ(ae.GetPostfix(), "ab+");
 }
 
 TEST(ArithmeticExpression, correct_postfix_with_brackets) {
     ArithmeticExpression ae("(a-b)+(c/d)");
-    EXPECT_EQ(ae.GetPostfixForm(), "ab-cd/+");
+    EXPECT_EQ(ae.GetPostfix(), "ab-cd/+");
 }
 
 TEST(ArithmeticExpression, correct_postfix_on_complex_expression) {
     ArithmeticExpression ae("(a+b)*(c-(d+e))");
-    EXPECT_EQ(ae.GetPostfixForm(), "ab+cde+-*");
+    EXPECT_EQ(ae.GetPostfix(), "ab+cde+-*");
 }
 
 TEST(ArithmeticExpression, can_find_unique_operands) {
